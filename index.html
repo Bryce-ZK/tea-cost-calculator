@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>茶包汤包成本计算器</title>
+  <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js"></script>
+  <style>
+    :root {
+      --bg: #F2F2F7;
+      --card: #FFFFFF;
+      --primary: #007AFF;
+      --text: #1C1C1E;
+      --muted: #8E8E93;
+      --line: rgba(60, 60, 67, 0.14);
+      --danger: #FF3B30;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    body {
+      overflow-x: hidden;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    button:active,
+    .tap:active,
+    .tab-item:active {
+      opacity: 0.62;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.42;
+    }
+
+    [v-cloak] {
+      display: none;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 520px;
+      min-height: 100vh;
+      margin: 0 auto;
+      background: var(--bg);
+      position: relative;
+    }
+
+    .page {
+      min-height: 100vh;
+      padding: calc(18px + env(safe-area-inset-top)) 16px calc(92px + env(safe-area-inset-bottom));
+    }
+
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 8;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 0 14px;
+      background: linear-gradient(180deg, var(--bg) 78%, rgba(242, 242, 247, 0));
+    }
+
+    .title-block h1 {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 800;
+    }
+
+    .title-block p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .primary-btn,
+    .secondary-btn,
+    .danger-btn,
+    .ghost-btn {
+      min-height: 42px;
+      border-radius: 999px;
+      padding: 0 16px;
+      font-weight: 700;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .primary-btn {
+      background: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .secondary-btn {
+      background: rgba(0, 122, 255, 0.12);
+      color: var(--primary);
+    }
+
+    .danger-btn {
+      background: rgba(255, 59, 48, 0.12);
+      color: var(--danger);
+    }
+
+    .ghost-btn {
+      background: #FFFFFF;
+      color: var(--primary);
+      box-shadow: var(--shadow);
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .empty-card {
+      padding: 28px 18px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .empty-card strong {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--text);
+      font-size: 18px;
+    }
+
+    .herb-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .herb-card {
+      padding: 15px;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .stack {
+      display: grid;
+      gap: 4px;
+    }
+
+    .herb-name {
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .unit-price {
+      color: var(--primary);
+      font-weight: 800;
+      text-align: right;
+    }
+
+    .card-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .mini-btn {
+      min-height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .mini-btn.danger {
+      color: var(--danger);
+      background: rgba(255, 59, 48, 0.1);
+    }
+
+    .tabbar {
+      position: fixed;
+      left: 50%;
+      bottom: 0;
+      z-index: 20;
+      width: 100%;
+      max-width: 520px;
+      transform: translateX(-50%);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+      background: rgba(255, 255, 255, 0.82);
+      border-top: 1px solid var(--line);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .tab-item {
+      display: grid;
+      place-items: center;
+      gap: 3px;
+      min-height: 48px;
+      border-radius: 14px;
+      color: var(--muted);
+      background: transparent;
+      font-size: 12px;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .tab-item.active {
+      color: var(--primary);
+      background: rgba(0, 122, 255, 0.08);
+      font-weight: 800;
+    }
+
+    .tab-icon {
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .sheet-mask,
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(0, 0, 0, 0.18);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .action-sheet {
+      width: 100%;
+      max-width: 520px;
+      max-height: 82vh;
+      overflow-y: auto;
+      border-radius: 24px 24px 18px 18px;
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 -18px 46px rgba(0, 0, 0, 0.18);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 10px 16px calc(16px + env(safe-area-inset-bottom));
+      animation: sheetIn 0.22s ease;
+    }
+
+    .grabber {
+      width: 42px;
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(60, 60, 67, 0.22);
+      margin: 0 auto 14px;
+    }
+
+    @keyframes sheetIn {
+      from {
+        transform: translateY(18px);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    .sheet-title {
+      margin: 0 0 12px;
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    .tag-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 18px;
+    }
+
+    .tag {
+      min-height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    .tag.selected {
+      background: rgba(0, 122, 255, 0.13);
+      color: var(--primary);
+      font-weight: 800;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .field label {
+      display: block;
+      margin: 0 0 7px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .input,
+    .search-input,
+    .grams-input {
+      width: 100%;
+      border: 0;
+      outline: 0;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .input {
+      min-height: 46px;
+      border-radius: 13px;
+      padding: 0 13px;
+      font-size: 16px;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .error-text {
+      color: var(--danger);
+      font-size: 13px;
+      margin-top: 10px;
+    }
+
+    .sheet-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .cost-page {
+      padding-top: 0;
+    }
+
+    .total-board {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      margin: 0 -16px 14px;
+      padding: calc(16px + env(safe-area-inset-top)) 16px 16px;
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 0 0 24px 24px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.06);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .board-label {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .total-amount {
+      margin: 4px 0 12px;
+      font-size: 40px;
+      font-weight: 900;
+      line-height: 1.05;
+    }
+
+    .recipe-mode-badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 34px;
+      border-radius: 999px;
+      padding: 0 12px;
+      background: rgba(52, 199, 89, 0.12);
+      color: #198C3A;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .board-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .board-actions.recipe-mode {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .search-wrap {
+      margin: 12px 0;
+      position: relative;
+    }
+
+    .search-input {
+      min-height: 40px;
+      border-radius: 13px;
+      padding: 0 14px;
+      font-size: 15px;
+    }
+
+    .recipe-rail {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 2px 0 12px;
+      scrollbar-width: none;
+    }
+
+    .recipe-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 8px 0 8px;
+    }
+
+    .recipe-section-head strong {
+      font-size: 15px;
+    }
+
+    .text-btn {
+      min-height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: rgba(0, 122, 255, 0.1);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .recipe-rail::-webkit-scrollbar {
+      display: none;
+    }
+
+    .recipe-card {
+      flex: 0 0 150px;
+      padding: 14px;
+      border-radius: var(--radius);
+      background: linear-gradient(135deg, #1D1D1F, #3A3A3C);
+      color: #FFFFFF;
+      box-shadow: var(--shadow);
+    }
+
+    .recipe-card.active {
+      outline: 3px solid rgba(0, 122, 255, 0.32);
+    }
+
+    .recipe-card strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 15px;
+    }
+
+    .recipe-card span {
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 12px;
+    }
+
+    .more-recipe-card {
+      flex: 0 0 108px;
+      display: grid;
+      place-items: center;
+      min-height: 76px;
+      border-radius: var(--radius);
+      background: rgba(0, 122, 255, 0.1);
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .recipe-picker-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+      padding-bottom: 4px;
+    }
+
+    .recipe-picker-card {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 62px;
+      padding: 12px 14px;
+      border-radius: 15px;
+      background: var(--bg);
+      color: var(--text);
+      text-align: left;
+    }
+
+    .recipe-picker-card strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .calc-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .calc-row {
+      padding: 13px;
+    }
+
+    .calc-main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 86px;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .grams-box {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--bg);
+      padding: 0 10px;
+    }
+
+    .grams-input {
+      min-width: 0;
+      padding: 0;
+      text-align: right;
+      font-weight: 800;
+      font-size: 16px;
+    }
+
+    .grams-unit {
+      color: var(--muted);
+      font-size: 13px;
+      padding-left: 3px;
+    }
+
+    .row-subtotal {
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .recipe-actions {
+      position: fixed;
+      left: 50%;
+      bottom: calc(68px + env(safe-area-inset-bottom));
+      z-index: 18;
+      width: calc(100% - 24px);
+      max-width: 496px;
+      transform: translateX(-50%);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .recipe-actions .wide {
+      grid-column: 1 / -1;
+    }
+
+    .profile-card {
+      padding: 15px;
+      margin-bottom: 14px;
+    }
+
+    .avatar {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #D9EAFF, #FFFFFF);
+      color: var(--primary);
+      font-size: 26px;
+      font-weight: 900;
+      box-shadow: inset 0 0 0 1px rgba(0, 122, 255, 0.12);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .stat-cell {
+      background: var(--bg);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .stat-value {
+      font-size: 28px;
+      font-weight: 900;
+    }
+
+    .settings-card {
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .settings-row {
+      width: 100%;
+      min-height: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 15px;
+      background: #FFFFFF;
+      color: var(--text);
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+    }
+
+    .settings-row:last-child {
+      border-bottom: 0;
+    }
+
+    .settings-row .right {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .settings-row.danger {
+      color: var(--danger);
+    }
+
+    .about-text {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .modal-mask {
+      align-items: center;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 340px;
+      padding: 18px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 20px 56px rgba(0, 0, 0, 0.2);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .modal h2 {
+      margin: 0 0 12px;
+      font-size: 21px;
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .hidden-input {
+      display: none;
+    }
+
+    @media (min-width: 760px) {
+      body {
+        background: linear-gradient(180deg, #F7F7FA, #EAEAEE);
+      }
+
+      .app-shell {
+        min-height: calc(100vh - 32px);
+        margin: 16px auto;
+        border-radius: 34px;
+        overflow: hidden;
+        box-shadow: 0 22px 80px rgba(0, 0, 0, 0.12);
+      }
+
+      .tabbar {
+        border-radius: 0 0 34px 34px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app" v-cloak>
+    <div class="app-shell">
+      <section v-if="activeTab === 'library'" class="page">
+        <header class="top-bar">
+          <div class="title-block">
+            <h1>药材库</h1>
+            <p>录入采购重量和总价，自动计算每克单价</p>
+          </div>
+          <button class="primary-btn" type="button" @click="openAddHerb">添加药材</button>
+        </header>
+
+        <div v-if="herbs.length === 0" class="card empty-card">
+          <strong>还没有药材</strong>
+          <span>点击上方按钮添加第一味药材。</span>
+        </div>
+
+        <div v-else class="herb-list">
+          <article v-for="herb in herbs" :key="herb.id" class="card herb-card">
+            <div class="row">
+              <div class="stack">
+                <span class="herb-name">{{ herb.name }}</span>
+                <span class="meta">采购 {{ formatNumber(herb.totalWeight) }}g · ¥{{ money(herb.totalPrice) }}</span>
+              </div>
+              <div class="unit-price">¥{{ formatUnitPrice(herb.unitPrice) }}/g</div>
+            </div>
+            <div class="card-actions">
+              <button class="mini-btn" type="button" @click="openEditHerb(herb)">编辑</button>
+              <button class="mini-btn danger" type="button" @click="deleteHerb(herb)">删除</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section v-if="activeTab === 'calc'" class="page cost-page">
+        <div class="total-board">
+          <div class="board-label">{{ isRecipeMode ? '配方编辑成本' : '当前总成本' }}</div>
+          <div class="total-amount">¥ {{ money(totalCost) }}</div>
+          <div v-if="!isRecipeMode" class="board-actions">
+            <button class="primary-btn" type="button" @click="openRecipeModal">
+              保存为固定配方
+            </button>
+            <button class="secondary-btn" type="button" :disabled="currentGramItems.length === 0" @click="clearCurrentGrams">
+              清空克数
+            </button>
+          </div>
+          <div v-else class="board-actions recipe-mode">
+            <span class="recipe-mode-badge">正在编辑：{{ activeRecipeName }}</span>
+            <button class="secondary-btn" type="button" :disabled="currentGramItems.length === 0" @click="clearCurrentGrams">
+              清空克数
+            </button>
+          </div>
+        </div>
+
+        <div class="search-wrap">
+          <input class="search-input" type="search" placeholder="搜索药材" v-model.trim="searchText">
+        </div>
+
+        <div v-if="recipes.length && !isRecipeMode" class="recipe-section-head">
+          <strong>固定配方</strong>
+          <button class="text-btn" type="button" @click="openRecipeSheet">
+            全部配方 {{ recipes.length }}
+          </button>
+        </div>
+
+        <div v-if="recipes.length && !isRecipeMode" class="recipe-rail">
+          <button
+            v-for="recipe in visibleRecipeCards"
+            :key="recipe.id"
+            class="recipe-card tap"
+            type="button"
+            @click="enterRecipeMode(recipe)"
+          >
+            <strong>{{ recipe.name }}</strong>
+            <span>{{ recipeItemCount(recipe) }}味 · ¥{{ money(recipeCost(recipe)) }}</span>
+          </button>
+          <button v-if="hiddenRecipeCount > 0" class="more-recipe-card tap" type="button" @click="openRecipeSheet">
+            +{{ hiddenRecipeCount }} 个更多
+          </button>
+        </div>
+
+        <div v-if="isRecipeMode" class="recipe-rail">
+          <button class="recipe-card active tap" type="button">
+            <strong>{{ activeRecipeName }}</strong>
+            <span>{{ visibleRecipeItemCount }}味 · 编辑中</span>
+          </button>
+        </div>
+
+        <div v-if="herbs.length === 0" class="card empty-card">
+          <strong>先添加药材</strong>
+          <span>药材库有单价后，计算页就能直接输入克数。</span>
+        </div>
+
+        <div v-else-if="visibleCalculationHerbs.length === 0" class="card empty-card">
+          <strong>没有匹配药材</strong>
+          <span>{{ isRecipeMode ? '当前配方没有匹配的药材，可点击下方添加。' : '换个关键词再试试。' }}</span>
+        </div>
+
+        <div v-else class="calc-list">
+          <article v-for="herb in visibleCalculationHerbs" :key="herb.id" class="card calc-row">
+            <div class="calc-main">
+              <div class="stack">
+                <span class="herb-name">{{ herb.name }}</span>
+                <span class="meta">¥{{ formatUnitPrice(herb.unitPrice) }}/g</span>
+              </div>
+              <label class="grams-box">
+                <input
+                  class="grams-input"
+                  type="number"
+                  :aria-label="herb.name + '克数'"
+                  inputmode="decimal"
+                  min="0"
+                  step="0.1"
+                  :value="getGrams(herb.id)"
+                  @input="setGrams(herb.id, $event.target.value)"
+                >
+                <span class="grams-unit">g</span>
+              </label>
+            </div>
+            <div class="row-subtotal">
+              <span>{{ isRecipeMode && !recipeHerbIds.includes(herb.id) ? '输入克数后加入配方' : '单项成本' }}</span>
+              <strong>¥{{ money(rowCost(herb)) }}</strong>
+            </div>
+          </article>
+        </div>
+
+        <div v-if="isRecipeMode" class="recipe-actions">
+          <button class="ghost-btn wide" type="button" @click="toggleAddHerbsToRecipe">
+            {{ isAddingHerbsToRecipe ? '收起药材列表' : '添加新药材至配方' }}
+          </button>
+          <button class="danger-btn wide" type="button" @click="deleteActiveRecipe">删除该配方</button>
+          <button class="secondary-btn" type="button" @click="cancelRecipeEdit">取消编辑</button>
+          <button class="primary-btn" type="button" @click="completeRecipeEdit">完成配方编辑</button>
+        </div>
+      </section>
+
+      <section v-if="activeTab === 'profile'" class="page">
+        <header class="top-bar">
+          <div class="title-block">
+            <h1>我的</h1>
+            <p>本地数据概览与管理</p>
+          </div>
+        </header>
+
+        <div class="card profile-card">
+          <div class="row" style="justify-content: flex-start;">
+            <div class="avatar">本</div>
+            <div class="stack">
+              <span class="herb-name">本地用户</span>
+              <span class="meta">数据仅保存在当前浏览器</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card profile-card">
+          <div class="stats-grid">
+            <div class="stat-cell">
+              <div class="meta">药材总数</div>
+              <div class="stat-value">{{ herbs.length }}</div>
+            </div>
+            <div class="stat-cell">
+              <div class="meta">固定配方</div>
+              <div class="stat-value">{{ recipes.length }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card settings-card">
+          <button class="settings-row" type="button" @click="exportData">
+            <span>导出数据</span>
+            <span class="right">JSON</span>
+          </button>
+          <button class="settings-row" type="button" @click="triggerImport">
+            <span>导入数据</span>
+            <span class="right">覆盖本地</span>
+          </button>
+          <button class="settings-row danger" type="button" @click="clearHerbs">
+            <span>清空药材库</span>
+            <span class="right">需确认</span>
+          </button>
+          <button class="settings-row danger" type="button" @click="clearRecipes">
+            <span>清空所有配方</span>
+            <span class="right">需确认</span>
+          </button>
+        </div>
+
+        <div class="card profile-card">
+          <p class="about-text">
+            使用说明：先在药材库添加药材并填写采购重量、总价；在计算页直接输入每味药材克数即可实时查看单份成本；常用组合可保存为固定配方并继续编辑。
+          </p>
+        </div>
+      </section>
+
+      <nav class="tabbar" aria-label="底部导航">
+        <button class="tab-item" :class="{ active: activeTab === 'library' }" type="button" @click="switchTab('library')">
+          <span class="tab-icon">库</span>
+          <span>药材库</span>
+        </button>
+        <button class="tab-item" :class="{ active: activeTab === 'calc' }" type="button" @click="switchTab('calc')">
+          <span class="tab-icon">算</span>
+          <span>计算</span>
+        </button>
+        <button class="tab-item" :class="{ active: activeTab === 'profile' }" type="button" @click="switchTab('profile')">
+          <span class="tab-icon">我</span>
+          <span>我的</span>
+        </button>
+      </nav>
+
+      <div v-if="showHerbSheet" class="sheet-mask" @click.self="closeHerbSheet">
+        <div class="action-sheet">
+          <div class="grabber"></div>
+          <h2 class="sheet-title">{{ editingHerbId ? '编辑药材' : '添加药材' }}</h2>
+
+          <div>
+            <div class="meta">快速选择药材名</div>
+            <div class="tag-grid">
+              <button
+                v-for="name in herbTags"
+                :key="name"
+                class="tag"
+                :class="{ selected: herbForm.name === name }"
+                type="button"
+                @click="selectHerbTag(name)"
+              >
+                {{ name }}
+              </button>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label>手动输入药材名</label>
+              <input class="input" type="text" placeholder="例如：黄芪" v-model.trim="herbForm.name">
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label>采购总重量(g)</label>
+                <input class="input" type="number" inputmode="decimal" min="0" placeholder="500" v-model="herbForm.totalWeight">
+              </div>
+              <div class="field">
+                <label>采购总价格(元)</label>
+                <input class="input" type="number" inputmode="decimal" min="0" placeholder="43" v-model="herbForm.totalPrice">
+              </div>
+            </div>
+          </div>
+
+          <div v-if="herbError" class="error-text">{{ herbError }}</div>
+          <div class="sheet-actions">
+            <button class="secondary-btn" type="button" @click="closeHerbSheet">取消</button>
+            <button class="primary-btn" type="button" @click="saveHerb">保存</button>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="showRecipeModal" class="modal-mask" @click.self="closeRecipeModal">
+        <div class="modal">
+          <h2>保存为固定配方</h2>
+          <div class="field">
+            <label>配方名称</label>
+            <input class="input" type="text" placeholder="例如：养生茶包" v-model.trim="recipeName">
+          </div>
+          <div v-if="recipeError" class="error-text">{{ recipeError }}</div>
+          <div class="modal-actions">
+            <button class="secondary-btn" type="button" @click="closeRecipeModal">取消</button>
+            <button class="primary-btn" type="button" @click="saveCurrentRecipe">保存</button>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="showRecipeSheet" class="sheet-mask" @click.self="closeRecipeSheet">
+        <div class="action-sheet">
+          <div class="grabber"></div>
+          <h2 class="sheet-title">全部配方</h2>
+          <input class="search-input" type="search" placeholder="搜索配方" v-model.trim="recipePickerSearch">
+          <div v-if="filteredRecipeCards.length === 0" class="empty-card" style="box-shadow: none;">
+            <strong>没有匹配配方</strong>
+            <span>换个关键词再试试。</span>
+          </div>
+          <div v-else class="recipe-picker-list">
+            <button
+              v-for="recipe in filteredRecipeCards"
+              :key="recipe.id"
+              class="recipe-picker-card tap"
+              type="button"
+              @click="selectRecipeFromSheet(recipe)"
+            >
+              <span>
+                <strong>{{ recipe.name }}</strong>
+                <span class="meta">{{ recipeItemCount(recipe) }}味 · ¥{{ money(recipeCost(recipe)) }}</span>
+              </span>
+              <span class="meta">编辑</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <input ref="importInput" class="hidden-input" type="file" accept="application/json,.json" @change="handleImport">
+    </div>
+  </div>
+
+  <script id="tea-cost-utils">
+    window.TeaCostUtils = {
+      calculateUnitPrice(totalPrice, totalWeight) {
+        const price = Number(totalPrice);
+        const weight = Number(totalWeight);
+        if (!Number.isFinite(price) || !Number.isFinite(weight) || price <= 0 || weight <= 0) return 0;
+        return Math.round((price / weight) * 10000) / 10000;
+      },
+      formatUnitPrice(value) {
+        const number = Number(value);
+        return Number.isFinite(number) ? number.toFixed(4) : '0.0000';
+      },
+      normalizeGrams(value) {
+        const number = Number(value);
+        return Number.isFinite(number) && number > 0 ? number : 0;
+      },
+      calculateRowCost(herb, grams) {
+        return Math.round((Number(herb.unitPrice) || 0) * this.normalizeGrams(grams) * 100) / 100;
+      },
+      priceMapFromHerbs(herbs) {
+        return Object.fromEntries(
+          (herbs || [])
+            .filter(herb => herb && herb.id)
+            .map(herb => {
+              const price = Number(herb.unitPrice);
+              return [String(herb.id), Number.isFinite(price) ? price : 0];
+            })
+        );
+      },
+      calculateTotalCost(herbs, gramsMap) {
+        return Math.round(herbs.reduce((sum, herb) => sum + this.calculateRowCost(herb, gramsMap[herb.id]), 0) * 100) / 100;
+      },
+      calculateRecipeCost(recipe, priceById) {
+        const priceMap = priceById || {};
+        const items = recipe && Array.isArray(recipe.items) ? recipe.items : [];
+        const total = items.reduce((sum, item) => {
+          if (!item) return sum;
+          const price = Number(priceMap[item.herbId]) || 0;
+          return sum + price * this.normalizeGrams(item.grams);
+        }, 0);
+        return Math.round(total * 100) / 100;
+      },
+      recipeItemsFromGrams(gramsMap) {
+        return Object.entries(gramsMap)
+          .map(([herbId, grams]) => ({ herbId, grams: this.normalizeGrams(grams) }))
+          .filter(item => item.grams > 0);
+      },
+      gramsFromRecipe(recipe) {
+        return Object.fromEntries(
+          (recipe && recipe.items ? recipe.items : [])
+            .map(item => [item.herbId, this.normalizeGrams(item.grams)])
+            .filter(([, grams]) => grams > 0)
+        );
+      },
+      validateImportPayload(payload) {
+        return this.sanitizeImportPayload(payload) !== null;
+      },
+      sanitizeImportPayload(payload) {
+        if (!payload || !Array.isArray(payload.herbs) || !Array.isArray(payload.recipes)) return null;
+
+        const herbs = payload.herbs
+          .filter(record => record && typeof record === 'object')
+          .map(record => {
+            const id = String(record.id || '').trim();
+            const name = String(record.name || '').trim();
+            const totalWeight = Number(record.totalWeight);
+            const totalPrice = Number(record.totalPrice);
+            if (!name || !Number.isFinite(totalWeight) || totalWeight <= 0 || !Number.isFinite(totalPrice) || totalPrice <= 0) {
+              return null;
+            }
+            return id ? { id, name, totalWeight, totalPrice } : { name, totalWeight, totalPrice };
+          })
+          .filter(Boolean);
+
+        const herbIds = new Set(herbs.map(herb => herb.id).filter(Boolean));
+        const recipes = payload.recipes
+          .filter(record => record && typeof record === 'object')
+          .map(record => {
+            const id = String(record.id || '').trim();
+            const name = String(record.name || '').trim();
+            if (!name || !Array.isArray(record.items)) return null;
+            const items = record.items
+              .filter(item => item && typeof item === 'object')
+              .map(item => {
+                const herbId = String(item.herbId || '').trim();
+                const grams = this.normalizeGrams(item.grams);
+                return herbIds.has(herbId) && grams > 0 ? { herbId, grams } : null;
+              })
+              .filter(Boolean);
+            return id ? { id, name, items } : { name, items };
+          })
+          .filter(Boolean);
+
+        return { herbs, recipes };
+      },
+      removeHerbFromRecipes(recipes, herbId) {
+        return recipes.map(recipe => ({
+          ...recipe,
+          items: (recipe.items || []).filter(item => item.herbId !== herbId)
+        }));
+      }
+    };
+  </script>
+
+  <script>
+    const { createApp } = Vue;
+    const utils = window.TeaCostUtils;
+    const HERBS_KEY = 'tea_cost_herbs';
+    const RECIPES_KEY = 'tea_cost_recipes';
+
+    function createId(prefix) {
+      return `${prefix}_${Date.now()}_${Math.random().toString(16).slice(2, 8)}`;
+    }
+
+    function safeLoadArray(key) {
+      try {
+        const value = JSON.parse(localStorage.getItem(key) || '[]');
+        return Array.isArray(value) ? value : [];
+      } catch (error) {
+        console.warn(`Failed to load ${key} from localStorage`, error);
+        return [];
+      }
+    }
+
+    function safeSaveArray(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+        return true;
+      } catch (error) {
+        console.warn(`Failed to save ${key} to localStorage`, error);
+        return false;
+      }
+    }
+
+    function normalizeHerbRecord(record) {
+      const totalWeight = Number(record.totalWeight);
+      const totalPrice = Number(record.totalPrice);
+      const now = Date.now();
+      return {
+        id: String(record.id || createId('h')),
+        name: String(record.name || '').trim() || '未命名药材',
+        totalWeight: Number.isFinite(totalWeight) && totalWeight > 0 ? totalWeight : 0,
+        totalPrice: Number.isFinite(totalPrice) && totalPrice > 0 ? totalPrice : 0,
+        unitPrice: utils.calculateUnitPrice(totalPrice, totalWeight),
+        createdAt: Number(record.createdAt) || now,
+        updatedAt: Number(record.updatedAt) || now
+      };
+    }
+
+    function normalizeRecipeRecord(record) {
+      const now = Date.now();
+      return {
+        id: String(record.id || createId('r')),
+        name: String(record.name || '').trim() || '未命名配方',
+        items: Array.isArray(record.items)
+          ? record.items
+              .map(item => ({ herbId: String(item.herbId || ''), grams: utils.normalizeGrams(item.grams) }))
+              .filter(item => item.herbId && item.grams > 0)
+          : [],
+        createdAt: Number(record.createdAt) || now,
+        updatedAt: Number(record.updatedAt) || now
+      };
+    }
+
+    createApp({
+      data() {
+        return {
+          activeTab: 'library',
+          herbs: safeLoadArray(HERBS_KEY).map(normalizeHerbRecord),
+          recipes: safeLoadArray(RECIPES_KEY).map(normalizeRecipeRecord),
+          normalCalcGrams: {},
+          recipeDraftGrams: {},
+          recipeHerbIds: [],
+          searchText: '',
+          activeRecipeId: null,
+          isAddingHerbsToRecipe: false,
+          showHerbSheet: false,
+          editingHerbId: null,
+          herbForm: {
+            name: '',
+            totalWeight: '',
+            totalPrice: ''
+          },
+          herbError: '',
+          showRecipeModal: false,
+          showRecipeSheet: false,
+          recipeName: '',
+          recipePickerSearch: '',
+          recipeError: '',
+          herbTags: [
+            '黄芪', '麦冬', '枸杞', '党参', '茯苓', '陈皮',
+            '桂圆', '红枣', '当归', '甘草', '山药', '薏苡仁',
+            '百合', '莲子', '芡实', '沙参', '玉竹', '菊花',
+            '金银花', '罗汉果', '桔梗', '川贝', '白术', '五指毛桃'
+          ]
+        };
+      },
+      computed: {
+        isRecipeMode() {
+          return !!this.activeRecipeId;
+        },
+        activeRecipe() {
+          return this.recipes.find(recipe => recipe.id === this.activeRecipeId) || null;
+        },
+        activeRecipeName() {
+          return this.activeRecipe ? this.activeRecipe.name : '';
+        },
+        currentGramsMap() {
+          return this.isRecipeMode ? this.recipeDraftGrams : this.normalCalcGrams;
+        },
+        currentGramItems() {
+          return utils.recipeItemsFromGrams(this.currentGramsMap);
+        },
+        herbPriceById() {
+          return utils.priceMapFromHerbs(this.herbs);
+        },
+        visibleRecipeCards() {
+          return this.recipes.slice(0, 3);
+        },
+        hiddenRecipeCount() {
+          return Math.max(this.recipes.length - this.visibleRecipeCards.length, 0);
+        },
+        filteredRecipeCards() {
+          const query = this.recipePickerSearch.trim().toLowerCase();
+          if (!query) return this.recipes;
+          return this.recipes.filter(recipe => recipe.name.toLowerCase().includes(query));
+        },
+        visibleCalculationHerbs() {
+          const query = this.searchText.trim().toLowerCase();
+          let list = this.herbs;
+          if (this.isRecipeMode && !this.isAddingHerbsToRecipe) {
+            list = list.filter(herb => this.recipeHerbIds.includes(herb.id));
+          }
+          if (!query) return list;
+          return list.filter(herb => herb.name.toLowerCase().includes(query));
+        },
+        totalCost() {
+          return utils.calculateTotalCost(this.herbs, this.currentGramsMap);
+        },
+        visibleRecipeItemCount() {
+          return utils.recipeItemsFromGrams(this.recipeDraftGrams).length;
+        }
+      },
+      watch: {
+        herbs: {
+          deep: true,
+          handler(value) {
+            safeSaveArray(HERBS_KEY, value);
+          }
+        },
+        recipes: {
+          deep: true,
+          handler(value) {
+            safeSaveArray(RECIPES_KEY, value);
+          }
+        }
+      },
+      mounted() {
+        safeSaveArray(HERBS_KEY, this.herbs);
+        safeSaveArray(RECIPES_KEY, this.recipes);
+      },
+      methods: {
+        switchTab(tab) {
+          this.activeTab = tab;
+          if (tab !== 'calc') this.searchText = '';
+        },
+        money(value) {
+          const number = Number(value);
+          return Number.isFinite(number) ? number.toFixed(2) : '0.00';
+        },
+        formatNumber(value) {
+          const number = Number(value);
+          if (!Number.isFinite(number)) return '0';
+          return Number.isInteger(number) ? String(number) : number.toFixed(2).replace(/\.?0+$/, '');
+        },
+        formatUnitPrice(value) {
+          return utils.formatUnitPrice(value);
+        },
+        openAddHerb() {
+          this.editingHerbId = null;
+          this.herbForm = { name: '', totalWeight: '', totalPrice: '' };
+          this.herbError = '';
+          this.showHerbSheet = true;
+        },
+        openEditHerb(herb) {
+          this.editingHerbId = herb.id;
+          this.herbForm = {
+            name: herb.name,
+            totalWeight: herb.totalWeight,
+            totalPrice: herb.totalPrice
+          };
+          this.herbError = '';
+          this.showHerbSheet = true;
+        },
+        closeHerbSheet() {
+          this.showHerbSheet = false;
+          this.herbError = '';
+        },
+        selectHerbTag(name) {
+          this.herbForm.name = name;
+        },
+        saveHerb() {
+          const name = this.herbForm.name.trim();
+          const totalWeight = Number(this.herbForm.totalWeight);
+          const totalPrice = Number(this.herbForm.totalPrice);
+          if (!name) {
+            this.herbError = '请输入药材名。';
+            return;
+          }
+          if (!Number.isFinite(totalWeight) || totalWeight <= 0) {
+            this.herbError = '采购总重量必须大于 0。';
+            return;
+          }
+          if (!Number.isFinite(totalPrice) || totalPrice <= 0) {
+            this.herbError = '采购总价格必须大于 0。';
+            return;
+          }
+
+          const now = Date.now();
+          const payload = {
+            name,
+            totalWeight,
+            totalPrice,
+            unitPrice: utils.calculateUnitPrice(totalPrice, totalWeight),
+            updatedAt: now
+          };
+
+          if (this.editingHerbId) {
+            this.herbs = this.herbs.map(herb => herb.id === this.editingHerbId ? { ...herb, ...payload } : herb);
+          } else {
+            this.herbs.unshift({
+              id: createId('h'),
+              ...payload,
+              createdAt: now
+            });
+          }
+          this.closeHerbSheet();
+        },
+        deleteHerb(herb) {
+          if (!confirm(`确定删除「${herb.name}」吗？相关配方中的该药材也会移除。`)) return;
+          this.herbs = this.herbs.filter(item => item.id !== herb.id);
+          this.recipes = utils.removeHerbFromRecipes(this.recipes, herb.id);
+          delete this.normalCalcGrams[herb.id];
+          delete this.recipeDraftGrams[herb.id];
+          this.recipeHerbIds = this.recipeHerbIds.filter(id => id !== herb.id);
+        },
+        getGrams(herbId) {
+          const value = this.currentGramsMap[herbId];
+          return value === undefined ? '' : value;
+        },
+        setGrams(herbId, value) {
+          const target = this.isRecipeMode ? this.recipeDraftGrams : this.normalCalcGrams;
+          target[herbId] = value;
+          if (this.isRecipeMode && utils.normalizeGrams(value) > 0 && !this.recipeHerbIds.includes(herbId)) {
+            this.recipeHerbIds.push(herbId);
+          }
+        },
+        rowCost(herb) {
+          return utils.calculateRowCost(herb, this.currentGramsMap[herb.id]);
+        },
+        openRecipeModal() {
+          if (utils.recipeItemsFromGrams(this.normalCalcGrams).length === 0) {
+            alert('请先在计算页输入至少一味药材的克数。');
+            return;
+          }
+          this.recipeName = '';
+          this.recipeError = '';
+          this.showRecipeModal = true;
+        },
+        closeRecipeModal() {
+          this.showRecipeModal = false;
+          this.recipeError = '';
+        },
+        clearCurrentGrams() {
+          if (this.currentGramItems.length === 0) return;
+          const label = this.isRecipeMode ? '当前配方编辑中的克数' : '当前输入的药材克数';
+          if (!confirm(`确定清空${label}吗？`)) return;
+          if (this.isRecipeMode) {
+            this.recipeDraftGrams = {};
+          } else {
+            this.normalCalcGrams = {};
+          }
+        },
+        openRecipeSheet() {
+          this.recipePickerSearch = '';
+          this.showRecipeSheet = true;
+        },
+        closeRecipeSheet() {
+          this.showRecipeSheet = false;
+          this.recipePickerSearch = '';
+        },
+        selectRecipeFromSheet(recipe) {
+          this.closeRecipeSheet();
+          this.enterRecipeMode(recipe);
+        },
+        exitRecipeMode() {
+          this.activeRecipeId = null;
+          this.recipeDraftGrams = {};
+          this.recipeHerbIds = [];
+          this.isAddingHerbsToRecipe = false;
+          this.searchText = '';
+        },
+        cancelRecipeEdit() {
+          if (this.currentGramItems.length > 0 && !confirm('取消编辑会放弃当前配方草稿，确定退出吗？')) return;
+          this.exitRecipeMode();
+        },
+        deleteActiveRecipe() {
+          const recipe = this.activeRecipe;
+          if (!recipe) return;
+          if (!confirm(`确定删除固定配方「${recipe.name}」吗？此操作不可恢复。`)) return;
+          this.recipes = this.recipes.filter(item => item.id !== recipe.id);
+          this.exitRecipeMode();
+        },
+        saveCurrentRecipe() {
+          const name = this.recipeName.trim();
+          const items = utils.recipeItemsFromGrams(this.normalCalcGrams);
+          if (!name) {
+            this.recipeError = '请输入配方名称。';
+            return;
+          }
+          if (items.length === 0) {
+            this.recipeError = '当前没有可保存的药材克数。';
+            return;
+          }
+          const now = Date.now();
+          this.recipes.unshift({
+            id: createId('r'),
+            name,
+            items,
+            createdAt: now,
+            updatedAt: now
+          });
+          this.closeRecipeModal();
+        },
+        enterRecipeMode(recipe) {
+          this.activeTab = 'calc';
+          this.activeRecipeId = recipe.id;
+          this.recipeDraftGrams = utils.gramsFromRecipe(recipe);
+          this.recipeHerbIds = recipe.items.map(item => item.herbId);
+          this.isAddingHerbsToRecipe = false;
+          this.searchText = '';
+        },
+        toggleAddHerbsToRecipe() {
+          this.isAddingHerbsToRecipe = !this.isAddingHerbsToRecipe;
+          this.searchText = '';
+        },
+        completeRecipeEdit() {
+          const recipe = this.activeRecipe;
+          if (!recipe) return;
+          const existingHerbIds = new Set(this.herbs.map(herb => herb.id));
+          const items = utils.recipeItemsFromGrams(this.recipeDraftGrams)
+            .filter(item => existingHerbIds.has(item.herbId));
+          if (items.length === 0 && !confirm('当前配方没有任何药材克数，完成后会保存为空配方。确定继续吗？')) return;
+          this.recipes = this.recipes.map(item => item.id === recipe.id
+            ? { ...item, items, updatedAt: Date.now() }
+            : item
+          );
+          this.exitRecipeMode();
+        },
+        recipeItemCount(recipe) {
+          return (recipe.items || []).length;
+        },
+        recipeCost(recipe) {
+          return utils.calculateRecipeCost(recipe, this.herbPriceById);
+        },
+        exportData() {
+          const payload = {
+            version: 1,
+            herbs: this.herbs,
+            recipes: this.recipes,
+            exportedAt: Date.now()
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `tea-cost-data-${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          URL.revokeObjectURL(url);
+        },
+        triggerImport() {
+          this.$refs.importInput.click();
+        },
+        handleImport(event) {
+          const file = event.target.files && event.target.files[0];
+          event.target.value = '';
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const payload = JSON.parse(String(reader.result || ''));
+              const sanitizedPayload = utils.sanitizeImportPayload(payload);
+              if (!sanitizedPayload) {
+                alert('导入失败：JSON 必须包含 herbs 和 recipes 数组。');
+                return;
+              }
+              if (!confirm('导入会覆盖当前本地数据，确定继续吗？')) return;
+              this.herbs = sanitizedPayload.herbs.map(normalizeHerbRecord);
+              this.recipes = sanitizedPayload.recipes.map(normalizeRecipeRecord);
+              this.normalCalcGrams = {};
+              this.recipeDraftGrams = {};
+              this.recipeHerbIds = [];
+              this.activeRecipeId = null;
+              alert('导入完成。');
+            } catch {
+              alert('导入失败：无法解析 JSON 文件。');
+            }
+          };
+          reader.readAsText(file);
+        },
+        clearHerbs() {
+          if (!confirm('确定清空药材库吗？配方中的药材明细也会被清空。')) return;
+          this.herbs = [];
+          this.recipes = this.recipes.map(recipe => ({ ...recipe, items: [], updatedAt: Date.now() }));
+          this.normalCalcGrams = {};
+          this.exitRecipeMode();
+        },
+        clearRecipes() {
+          if (!confirm('确定清空所有固定配方吗？')) return;
+          this.recipes = [];
+          this.exitRecipeMode();
+        }
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>
